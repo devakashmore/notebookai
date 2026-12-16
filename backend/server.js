@@ -3,7 +3,6 @@ import express, { json, urlencoded } from "express";
 import cors from "cors"
 import helmet from "helmet"
 import { connectDB } from "./config/db.js"
-import AuthRoutes from "./routes/auth.routes.js"
 import cookieParser from "cookie-parser"
 
 
@@ -26,8 +25,12 @@ app.use(express.urlencoded({
 
 
 // register user
-
+import AuthRoutes from "./routes/auth.routes.js"
 app.use("/api/v1/auth", AuthRoutes);
+
+// notes
+import noteRoutes from "./routes/note.routes.js"
+app.use("/api/v1/notes", noteRoutes);
 
 // health-cheack
 app.get("/health-cheack", function (req, res) {
