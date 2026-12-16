@@ -32,6 +32,11 @@ app.use("/api/v1/auth", AuthRoutes);
 import noteRoutes from "./routes/note.routes.js"
 app.use("/api/v1/notes", noteRoutes);
 
+// ai note summary
+import aiRoutes from "./routes/ai.routes.js";
+app.use("/api/v1/ai", aiRoutes);
+
+
 // health-cheack
 app.get("/health-cheack", function (req, res) {
 
