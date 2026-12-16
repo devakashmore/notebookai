@@ -23,6 +23,7 @@
 // export default Profile
 
 
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext"
 
 function Profile() {
@@ -100,7 +101,7 @@ function Profile() {
                 </div>
 
                 {/* Account Status */}
-                <div className="mt-6 flex items-center justify-between rounded-xl border border-emerald-500/10 bg-emerald-500/[0.06] px-4 py-3">
+                {/* <div className="mt-6 flex items-center justify-between rounded-xl border border-emerald-500/10 bg-emerald-500/[0.06] px-4 py-3">
 
                     <span className="text-sm font-medium text-gray-300">
                         Account Status
@@ -111,7 +112,17 @@ function Profile() {
                         Active
                     </span>
 
-                </div>
+                </div> */}
+
+                {/* home page navigation */}
+                 <Link to="/">
+                 <button
+                   
+                    className="mt-8 flex w-full items-center justify-center gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-5 py-4 text-sm font-bold text-yellow-400 transition-all duration-300 hover:border-yellow-500/40 hover:bg-yellow-500/20 hover:text-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-500/40"
+                >
+                    Home Page
+                </button>
+                </Link>
 
                 {/* Logout Button */}
                 <button

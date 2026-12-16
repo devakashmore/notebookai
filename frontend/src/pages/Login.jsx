@@ -52,9 +52,9 @@ function Login() {
 
                 <div className="relative z-10 mb-8 w-full max-w-md text-center">
 
-                    <div className="mx-auto mb-6 flex h-16 w-36 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 shadow-xl shadow-violet-500/20 sm:h-20 sm:w-36 lg:h-20 lg:w-36 xl:h-20 xl:w-36 md:h-20 md:w-36">
+                    <div className="mx-auto mb-6 flex h-16 w-36 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 shadow-xl shadow-violet-500/20 sm:h-20 sm:w-56 lg:h-20 lg:w-56 xl:h-20 xl:w-56 md:h-20 md:w-56">
                         <span className="text-xl font-extrabold tracking-wide text-white sm:text-2xl">
-                            NOTE-BOOK
+                            NOTE-BOOK AI
                         </span>
                     </div>
 
@@ -100,7 +100,7 @@ function Login() {
                             </label>
                         </div>
 
-                        <div className="relative">
+                        <div className="">
                             <input
                                 type="password"
                                 placeholder="password"
@@ -112,8 +112,11 @@ function Login() {
 
                             />
 
+
+                        </div>
+                        <div className="flex justify-center">
                             <button disabled={loading}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-violet-500/20 transition-all duration-200 hover:from-violet-500 hover:to-indigo-500 hover:shadow-violet-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+                                className=" text-center  mt-5 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3 text-md font-semibold text-white shadow-lg shadow-violet-500/20 transition-all duration-200 hover:from-violet-500 hover:to-indigo-500 hover:shadow-violet-500/30 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
 
                             >
                                 {loading ? "Logging in" : "Login"}

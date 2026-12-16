@@ -5,7 +5,6 @@ export const registerUser = async function (userData) {
     const response = await api.post("api/v1/auth/register", userData);
     return response.data;
 
-
 }
 
 //login

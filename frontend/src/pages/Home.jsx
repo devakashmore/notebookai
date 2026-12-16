@@ -1,93 +1,271 @@
 
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import BlackHole from "../components/BlackHole";
+import { useAuth } from "../context/AuthContext";
+import {
+  getAllNotes,
+  deleteNote,
+} from "../services/noteService";
+import { summarizeNote } from "../services/aiService";
+import NoteCard from "../components/NoteCard";
 
 function Home() {
+  const { user, logout } = useAuth();
 
+  const [notes, setNotes] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [aiLoadingId, setAiLoadingId] = useState(null);
+  const [aiResult, setAiResult] = useState(null);
+  const [summaryLength, setSummaryLength] = useState("medium");
+
+  const fetchNotes = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await getAllNotes();
+      setNotes(data.notes || []);
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to fetch notes."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotes();
+  }, []);
+
+  const filteredNotes = useMemo(() => {
+    const query = search.toLowerCase().trim();
+
+    if (!query) return notes;
+
+    return notes.filter(
+      (note) =>
+        note.title.toLowerCase().includes(query) ||
+        note.body.toLowerCase().includes(query)
+    );
+  }, [notes, search]);
+
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this note?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteNote(id);
+      setNotes((prev) => prev.filter((note) => note._id !== id));
+
+      if (aiResult?.noteId === id) {
+        setAiResult(null);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to delete note.");
+    }
+  };
+
+  const handleSummarize = async (id) => {
+    try {
+      setAiLoadingId(id);
+      setAiResult(null);
+
+      const data = await summarizeNote(id, summaryLength);
+
+      setAiResult({
+        noteId: id,
+        summary: data.summary,
+        length: data.length,
+      });
+    } catch (err) {
+      const status = err.response?.status;
+
+      if (status === 429) {
+        setError(
+          err.response?.data?.message ||
+          "You've reached the AI request limit. Try again later."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+          "Failed to generate AI summary."
+        );
+      }
+    } finally {
+      setAiLoadingId(null);
+    }
+  };
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#080c16] px-4 py-8 sm:px-6 lg:px-10">
+    <div className="min-h-screen bg-[#080c16] text-white">
+      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
 
-      {/* <BlackHole /> */}
+        {/* Header */}
+        <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              NOTE-BOOK<span className="text-violet-400"> AI</span>
+            </h1>
+            {/* <p className="mt-1 text-sm text-slate-400">
+              Your thoughts, organized with AI.
+            </p> */}
+          </div>
 
-      {/* Background effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -left-40 -top-40 h-80 w-80 rounded-full bg-violet-600/20 blur-[120px]" />
-        <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" />
-      </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/profile"
+              className="rounded-lg border cursor-pointer border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5 capitalize"
+            >
+              {/* {user?.name || "Profile"} */}
+              profile
+            </Link>
 
-      <p className="relative z-10 m-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-        Welcome to <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">NOTE-BOOK AI</span>
-      </p>
+            <button
+              onClick={logout}
+              className="rounded-lg cursor-pointer bg-white/5 px-4 py-2 text-sm text-slate-300 hover:bg-white/10"
+            >
+              Logout
+            </button>
+          </div>
+        </header>
 
-      <div className="relative z-10 mx-4 mt-6 flex w-fit items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-semibold tracking-wider text-violet-300 sm:text-sm">
-        <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
-        YOUR PERSONAL SPACE FOR IDEAS
-      </div>
+        {/* Welcome */}
+        <section className="mb-8">
+          <p className="text-sm text-violet-400">YOUR WORKSPACE</p>
+          <h2 className="mt-2 text-3xl font-bold">
+            Welcome back,
+            <span className="capitalize text-fuchsia-900"> {user?.name || "there"} </span>
+          </h2>
+          <p className="mt-2 text-slate-400">
+            Capture ideas. Organize thoughts. Let AI help.
+          </p>
+        </section>
 
-      <div className="relative z-10 mx-4 mt-10 max-w-3xl sm:mt-14 lg:mt-20">
-        <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl lg:text-7xl">
-          Capture your ideas.
-          <span className="mt-2 block bg-gradient-to-r from-violet-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
-            Organize your world.
-          </span>
-        </h1>
+        {/* Search and Create */}
+        <section className="mb-8 flex flex-col gap-4 sm:flex-row">
+          <input
+            type="text"
+            placeholder="Search your notes..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#111827] px-4 py-3 text-sm outline-none placeholder:text-slate-500 focus:border-violet-500"
+          />
 
-        <p className="mt-6 max-w-2xl text-base leading-8 text-gray-400 sm:text-lg">
-          Keep your thoughts, important information, and everyday ideas in one place.
-          A simple space designed to help you think clearly and stay organized.
-        </p>
-
-        <button className="group mt-9 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-7 py-4 text-sm font-bold text-white shadow-xl shadow-violet-600/20 transition-all duration-300 hover:-translate-y-1 hover:from-violet-500 hover:to-indigo-500 hover:shadow-violet-500/30 sm:text-base">
-          <Link to="/profile" className="flex items-center gap-3">
-            Explore Profile
-            <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+          <Link
+            to="/notes/create"
+            className="rounded-xl bg-violet-600 px-6 py-3 text-center text-sm font-semibold hover:bg-violet-500"
+          >
+            + Create Note
           </Link>
-        </button>
-      </div>
+        </section>
 
-      <div className="relative z-10 mx-4 mt-16 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:mt-24 lg:grid-cols-3">
+        {/* Summary length */}
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <span className="text-sm text-slate-400">
+            AI summary length:
+          </span>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:bg-white/[0.07]">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/15 text-2xl">
-            ✍️
-          </div>
-          <h2 className="text-lg font-bold text-white">Capture Ideas</h2>
-          <p className="mt-2 text-sm leading-6 text-gray-400">
-            Save your thoughts and important information whenever inspiration strikes.
-          </p>
+          <select
+            value={summaryLength}
+            onChange={(e) => setSummaryLength(e.target.value)}
+            className="rounded-lg border border-white/10 bg-[#111827] px-3 py-2 text-sm text-white outline-none"
+          >
+            <option value="short">Short</option>
+            <option value="medium">Medium</option>
+            <option value="detailed">Detailed</option>
+          </select>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:bg-white/[0.07]">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-2xl">
-            📚
+        {/* Error */}
+        {error && (
+          <div className="mb-6 flex items-center justify-between rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+            <p>{error}</p>
+            <button onClick={() => setError("")}>✕</button>
           </div>
-          <h2 className="text-lg font-bold text-white">Stay Organized</h2>
-          <p className="mt-2 text-sm leading-6 text-gray-400">
-            Keep your notes and personal information organized in one convenient place.
-          </p>
-        </div>
+        )}
 
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-indigo-500/40 hover:bg-white/[0.07] sm:col-span-2 lg:col-span-1">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/15 text-2xl">
-            🚀
+        {/* AI Result */}
+        {aiResult && (
+          <section className="mb-8 rounded-2xl border border-violet-500/30 bg-violet-500/10 p-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="font-semibold text-violet-300">
+                ✦ AI Generated Summary
+              </h3>
+
+              <button
+                onClick={() => setAiResult(null)}
+                className="text-sm text-slate-400 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <p className="whitespace-pre-wrap text-sm leading-7 text-slate-200">
+              {aiResult.summary}
+            </p>
+
+            <p className="mt-4 text-xs capitalize text-slate-500">
+              Summary type: {aiResult.length}
+            </p>
+          </section>
+        )}
+
+        {/* Notes */}
+        <section>
+          <div className="mb-5 flex items-center justify-between">
+            <h3 className="text-xl font-semibold">Your Notes</h3>
+            <span className="text-sm text-slate-500">
+              {filteredNotes.length} notes
+            </span>
           </div>
-          <h2 className="text-lg font-bold text-white">Boost Productivity</h2>
-          <p className="mt-2 text-sm leading-6 text-gray-400">
-            Focus on what matters and make your everyday workflow more productive.
-          </p>
-        </div>
 
+          {loading ? (
+            <div className="py-20 text-center text-slate-400">
+              Loading your notes...
+            </div>
+          ) : filteredNotes.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/10 py-20 text-center">
+              <h3 className="text-lg font-semibold">
+                {search ? "No matching notes" : "No notes yet"}
+              </h3>
+              <p className="mt-2 text-sm text-slate-400">
+                {search
+                  ? "Try a different search term."
+                  : "Create your first note and start organizing your thoughts."}
+              </p>
+
+              {!search && (
+                <Link
+                  to="/notes/create"
+                  className="mt-5 inline-block rounded-lg bg-violet-600 px-5 py-3 text-sm font-medium hover:bg-violet-500"
+                >
+                  Create your first note
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredNotes.map((note) => (
+                <NoteCard
+                  key={note._id}
+                  note={note}
+                  onDelete={handleDelete}
+                  onSummarize={handleSummarize}
+                  aiLoading={aiLoadingId === note._id}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-
-      <div className="relative z-10 mx-4 mt-auto pt-16 text-center">
-        <p className="border-t border-white/10 pt-6 text-xs text-gray-600 sm:text-sm">
-          © {new Date().getFullYear()} NOTE-BOOK. Your thoughts, your space.
-        </p>
-      </div>
-
     </div>
-  )
+  );
 }
 
-export default Home
+export default Home;

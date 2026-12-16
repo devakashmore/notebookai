@@ -5,6 +5,8 @@ import Register from "./pages/Register"
 import Home from "./pages/Home"
 import Profile from "./pages/Profile"
 import ProtectedRoutes from "./components/ProtectedRoute"
+import CreateNote from "./pages/CreateNote"
+import EditNote from "./pages/EditNote"
 
 const App = () => {
   return (
@@ -16,7 +18,8 @@ const App = () => {
           <Route element={<ProtectedRoutes />}>
             <Route path="/" element={<Home />} />
             <Route path="/profile" element={<Profile />} />
-          </Route>
+            <Route path="/notes/create" element={<CreateNote />} />
+            <Route path="/notes/edit/:id" element={<EditNote />} /></Route>
         </Routes>
       </Authprovider>
     </BrowserRouter>
